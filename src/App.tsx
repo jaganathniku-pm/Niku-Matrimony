@@ -725,10 +725,82 @@ function MatrimonyAppContent() {
     }
   };
 
+  const handleCompleteRegistration = async (
+    values: ProfileFormValues,
+    contactValues: PrivateContactFormValues,
+  ) => {
+    const profileErr = validateProfileForm(values);
+    if (profileErr) {
+      throw new Error(profileErr);
+    }
+    const contactErr = validatePrivateContactForm(contactValues);
+    if (contactErr) {
+      throw new Error(contactErr);
+    }
+
+    let activeUser = auth.currentUser;
+    if (!activeUser) {
+      const cred = await signInWithPopup(auth, googleProvider);
+      activeUser = cred.user;
+    }
+
+    const uid = activeUser.uid;
+    const profilePath = `profiles/${uid}`;
+    const contactPath = `users/${uid}/private/contact`;
+
+    try {
+      await setDoc(doc(db, 'profiles', uid), {
+        ownerId: uid,
+        displayName: values.displayName.trim(),
+        gender: values.gender,
+        age: Number(values.age),
+        height: values.height.trim(),
+        city: values.city.trim(),
+        motherTongue: values.motherTongue.trim(),
+        religion: values.religion.trim(),
+        maritalStatus: values.maritalStatus,
+        education: values.education.trim(),
+        occupation: values.occupation.trim(),
+        companyOrPractice: values.companyOrPractice.trim(),
+        diet: values.diet,
+        about: values.about.trim(),
+        familyBackground: values.familyBackground.trim(),
+        partnerExpectations: values.partnerExpectations.trim(),
+        photoKey: values.photoKey.trim(),
+        visibility: values.visibility,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    } catch (error) {
+      handleFirestoreError(error, OperationType.CREATE, profilePath);
+    }
+
+    try {
+      await setDoc(doc(db, 'users', uid, 'private', 'contact'), {
+        ownerId: uid,
+        contactEmail: contactValues.contactEmail.trim(),
+        contactPhone: contactValues.contactPhone.trim(),
+        guardianName: contactValues.guardianName.trim(),
+        preferredContactMethod: contactValues.preferredContactMethod,
+        updatedAt: serverTimestamp(),
+      });
+    } catch (error) {
+      handleFirestoreError(error, OperationType.WRITE, contactPath);
+    }
+
+    await loadOwnData(uid);
+    await loadPublishedProfiles();
+    showToast(
+      values.visibility === 'published'
+        ? 'Registration complete! Your profile is now published.'
+        : 'Registration complete! Your profile is saved privately.',
+    );
+  };
+
   const handleHeaderPrimaryAction = () => {
     if (!user) {
-      setSignInReason(undefined);
-      setSignInModalOpen(true);
+      setActiveTab('profile');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     } else {
       setActiveTab('profile');
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -736,13 +808,8 @@ function MatrimonyAppContent() {
   };
 
   const handleCreateFromHero = () => {
-    if (!user) {
-      setSignInReason('Sign in with Google to publish your Niku Matrimony biodata.');
-      setSignInModalOpen(true);
-    } else {
-      setActiveTab('profile');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
+    setActiveTab('profile');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   return (
@@ -967,10 +1034,11 @@ function MatrimonyAppContent() {
             existingProfile={ownProfile}
             existingContact={ownPrivateContact}
             onPromptSignIn={() => {
-              setSignInReason('Sign in with Google to publish and manage your matrimonial biodata.');
+              setSignInReason('Sign in with Google to access or publish your matrimonial profile.');
               setSignInModalOpen(true);
             }}
             onSignOut={handleSignOut}
+            onCompleteRegistration={handleCompleteRegistration}
             onSaveProfile={handleSaveProfile}
             onDeleteProfile={handleDeleteProfile}
             onSavePrivateContact={handleSavePrivateContact}

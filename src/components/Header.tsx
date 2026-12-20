@@ -27,10 +27,10 @@ export const Header: React.FC<HeaderProps> = ({
   ];
 
   const primaryLabel = !isSignedIn
-    ? 'Sign In'
+    ? 'Register'
     : hasOwnProfile
       ? 'My Biodata'
-      : 'Create Biodata';
+      : 'Register';
 
   const handleNavClick = (tab: ActiveTab) => {
     onSelectTab(tab);
