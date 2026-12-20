@@ -1,0 +1,6 @@
+{
+  "name": "Niku Matrimony",
+  "description": "Curated matrimonial discovery, verified biodata profiles, shortlisting, and respectful family-first introductions for Niku Matrimony.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,304 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Primitive Helpers
+    // -------------------------------------------------------------------------
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // -------------------------------------------------------------------------
+    // Entity Validation Blueprints
+    // -------------------------------------------------------------------------
+    function isValidProfile(data) {
+      return data.keys().hasAll([
+          'ownerId', 'displayName', 'gender', 'age', 'height', 'city',
+          'motherTongue', 'religion', 'maritalStatus', 'education',
+          'occupation', 'diet', 'about', 'familyBackground',
+          'partnerExpectations', 'visibility', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'displayName', 'gender', 'age', 'height', 'city',
+          'motherTongue', 'religion', 'maritalStatus', 'education',
+          'occupation', 'companyOrPractice', 'diet', 'about',
+          'familyBackground', 'partnerExpectations', 'photoKey',
+          'visibility', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.ownerId) &&
+        data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 60 &&
+        data.gender in ['Bride', 'Groom'] &&
+        data.age is int && data.age >= 21 && data.age <= 75 &&
+        data.height is string && data.height.size() >= 2 && data.height.size() <= 16 &&
+        data.city is string && data.city.size() >= 2 && data.city.size() <= 50 &&
+        data.motherTongue is string && data.motherTongue.size() >= 2 && data.motherTongue.size() <= 40 &&
+        data.religion is string && data.religion.size() >= 2 && data.religion.size() <= 40 &&
+        data.maritalStatus in ['Never Married', 'Divorced', 'Widowed', 'Awaiting Divorce'] &&
+        data.education is string && data.education.size() >= 2 && data.education.size() <= 80 &&
+        data.occupation is string && data.occupation.size() >= 2 && data.occupation.size() <= 80 &&
+        (!('companyOrPractice' in data) || (data.companyOrPractice is string && data.companyOrPractice.size() <= 80)) &&
+        data.diet in ['Vegetarian', 'Eggetarian', 'Non-Vegetarian', 'Vegan', 'Jain'] &&
+        data.about is string && data.about.size() >= 10 && data.about.size() <= 800 &&
+        data.familyBackground is string && data.familyBackground.size() >= 5 && data.familyBackground.size() <= 500 &&
+        data.partnerExpectations is string && data.partnerExpectations.size() >= 5 && data.partnerExpectations.size() <= 500 &&
+        (!('photoKey' in data) || (data.photoKey is string && data.photoKey.size() <= 40 && data.photoKey.matches('^[a-zA-Z0-9_\\-]*$'))) &&
+        data.visibility in ['published', 'hidden'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPrivateContact(data) {
+      return data.keys().hasAll([
+          'ownerId', 'contactEmail', 'contactPhone', 'preferredContactMethod', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'contactEmail', 'contactPhone', 'guardianName', 'preferredContactMethod', 'updatedAt'
+        ]) &&
+        isValidId(data.ownerId) &&
+        data.contactEmail is string && data.contactEmail.size() >= 5 && data.contactEmail.size() <= 120 &&
+        data.contactPhone is string && data.contactPhone.size() >= 5 && data.contactPhone.size() <= 25 &&
+        (!('guardianName' in data) || (data.guardianName is string && data.guardianName.size() <= 60)) &&
+        data.preferredContactMethod in ['Phone', 'Email', 'Family Call'] &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidShortlistItem(data) {
+      return data.keys().hasAll([
+          'ownerId', 'profileId', 'profileName', 'profileGender',
+          'profileAge', 'profileCity', 'profileOccupation', 'introStatus', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'profileId', 'profileName', 'profileGender',
+          'profileAge', 'profileCity', 'profileOccupation', 'profilePhotoKey',
+          'note', 'introStatus', 'createdAt'
+        ]) &&
+        isValidId(data.ownerId) &&
+        isValidId(data.profileId) &&
+        data.profileName is string && data.profileName.size() >= 2 && data.profileName.size() <= 60 &&
+        data.profileGender in ['Bride', 'Groom'] &&
+        data.profileAge is int && data.profileAge >= 21 && data.profileAge <= 75 &&
+        data.profileCity is string && data.profileCity.size() >= 2 && data.profileCity.size() <= 50 &&
+        data.profileOccupation is string && data.profileOccupation.size() >= 2 && data.profileOccupation.size() <= 80 &&
+        (!('profilePhotoKey' in data) || (data.profilePhotoKey is string && data.profilePhotoKey.size() <= 40 && data.profilePhotoKey.matches('^[a-zA-Z0-9_\\-]*$'))) &&
+        (!('note' in data) || (data.note is string && data.note.size() <= 300)) &&
+        data.introStatus in ['saved', 'sent'] &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidInterest(data) {
+      return data.keys().hasAll([
+          'fromOwnerId', 'fromName', 'fromSummary',
+          'toOwnerId', 'toProfileId', 'toName', 'toSummary',
+          'message', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'fromOwnerId', 'fromName', 'fromSummary',
+          'toOwnerId', 'toProfileId', 'toName', 'toSummary',
+          'message', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.fromOwnerId) &&
+        data.fromName is string && data.fromName.size() >= 2 && data.fromName.size() <= 60 &&
+        data.fromSummary is string && data.fromSummary.size() >= 2 && data.fromSummary.size() <= 120 &&
+        isValidId(data.toOwnerId) &&
+        isValidId(data.toProfileId) &&
+        data.toName is string && data.toName.size() >= 2 && data.toName.size() <= 60 &&
+        data.toSummary is string && data.toSummary.size() >= 2 && data.toSummary.size() <= 120 &&
+        data.message is string && data.message.size() >= 5 && data.message.size() <= 400 &&
+        data.status in ['pending', 'accepted', 'declined', 'withdrawn'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection Rules
+    // -------------------------------------------------------------------------
+    match /profiles/{profileId} {
+      allow get: if isValidId(profileId) && (
+        existing().visibility == 'published' ||
+        (isSignedIn() && existing().ownerId == request.auth.uid)
+      );
+
+      allow list: if existing().visibility == 'published' ||
+        (isSignedIn() && existing().ownerId == request.auth.uid);
+
+      allow create: if isSignedIn() &&
+        isVerifiedUser() &&
+        isValidId(profileId) &&
+        profileId == request.auth.uid &&
+        isValidProfile(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isSignedIn() &&
+        isVerifiedUser() &&
+        isValidId(profileId) &&
+        isValidProfile(incoming()) &&
+        existing().ownerId == request.auth.uid &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'gender', 'age', 'height', 'city',
+          'motherTongue', 'religion', 'maritalStatus', 'education',
+          'occupation', 'companyOrPractice', 'diet', 'about',
+          'familyBackground', 'partnerExpectations', 'photoKey',
+          'visibility', 'updatedAt'
+        ]);
+
+      allow delete: if isSignedIn() &&
+        isVerifiedUser() &&
+        isValidId(profileId) &&
+        existing().ownerId == request.auth.uid;
+    }
+
+    match /users/{userId}/private/{docId} {
+      allow get: if isSignedIn() &&
+        isValidId(userId) &&
+        isValidId(docId) &&
+        request.auth.uid == userId;
+
+      allow list: if isSignedIn() &&
+        isValidId(userId) &&
+        request.auth.uid == userId;
+
+      allow create: if isSignedIn() &&
+        isVerifiedUser() &&
+        isValidId(userId) &&
+        isValidId(docId) &&
+        request.auth.uid == userId &&
+        docId == 'contact' &&
+        isValidPrivateContact(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isSignedIn() &&
+        isVerifiedUser() &&
+        isValidId(userId) &&
+        isValidId(docId) &&
+        request.auth.uid == userId &&
+        docId == 'contact' &&
+        isValidPrivateContact(incoming()) &&
+        existing().ownerId == request.auth.uid &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'contactEmail', 'contactPhone', 'guardianName', 'preferredContactMethod', 'updatedAt'
+        ]);
+
+      allow delete: if isSignedIn() &&
+        isVerifiedUser() &&
+        isValidId(userId) &&
+        isValidId(docId) &&
+        request.auth.uid == userId;
+    }
+
+    match /users/{userId}/shortlists/{profileId} {
+      allow get: if isSignedIn() &&
+        isValidId(userId) &&
+        isValidId(profileId) &&
+        request.auth.uid == userId;
+
+      allow list: if isSignedIn() &&
+        isValidId(userId) &&
+        request.auth.uid == userId;
+
+      allow create: if isSignedIn() &&
+        isVerifiedUser() &&
+        isValidId(userId) &&
+        isValidId(profileId) &&
+        request.auth.uid == userId &&
+        isValidShortlistItem(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().profileId == profileId &&
+        incoming().createdAt == request.time;
+
+      allow update: if isSignedIn() &&
+        isVerifiedUser() &&
+        isValidId(userId) &&
+        isValidId(profileId) &&
+        request.auth.uid == userId &&
+        isValidShortlistItem(incoming()) &&
+        existing().ownerId == request.auth.uid &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().profileId == existing().profileId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['note', 'introStatus']);
+
+      allow delete: if isSignedIn() &&
+        isVerifiedUser() &&
+        isValidId(userId) &&
+        isValidId(profileId) &&
+        request.auth.uid == userId;
+    }
+
+    match /interests/{interestId} {
+      allow get: if isSignedIn() &&
+        isValidId(interestId) &&
+        (existing().fromOwnerId == request.auth.uid || existing().toOwnerId == request.auth.uid);
+
+      allow list: if isSignedIn() &&
+        (existing().fromOwnerId == request.auth.uid || existing().toOwnerId == request.auth.uid);
+
+      allow create: if isSignedIn() &&
+        isVerifiedUser() &&
+        isValidId(interestId) &&
+        isValidInterest(incoming()) &&
+        incoming().fromOwnerId == request.auth.uid &&
+        incoming().fromOwnerId != incoming().toOwnerId &&
+        incoming().status == 'pending' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/profiles/$(incoming().toProfileId)) &&
+        get(/databases/$(database)/documents/profiles/$(incoming().toProfileId)).data.ownerId == incoming().toOwnerId;
+
+      allow update: if isSignedIn() &&
+        isVerifiedUser() &&
+        isValidId(interestId) &&
+        isValidInterest(incoming()) &&
+        existing().status == 'pending' &&
+        incoming().fromOwnerId == existing().fromOwnerId &&
+        incoming().toOwnerId == existing().toOwnerId &&
+        incoming().toProfileId == existing().toProfileId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          (
+            existing().toOwnerId == request.auth.uid &&
+            incoming().status in ['accepted', 'declined'] &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          ) ||
+          (
+            existing().fromOwnerId == request.auth.uid &&
+            incoming().status == 'withdrawn' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          )
+        );
+
+      allow delete: if false;
+    }
+  }
+}

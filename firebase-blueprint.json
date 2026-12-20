@@ -1,0 +1,346 @@
+{
+  "entities": {
+    "Profile": {
+      "title": "Matrimonial Profile",
+      "description": "Publicly browseable matrimonial biodata without PII (no email, phone, or street address).",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the profile owner."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60,
+          "description": "Member display name."
+        },
+        "gender": {
+          "type": "string",
+          "enum": ["Bride", "Groom"],
+          "description": "Profile category."
+        },
+        "age": {
+          "type": "integer",
+          "description": "Member age between 21 and 75."
+        },
+        "height": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 16,
+          "description": "Formatted height such as 5'7\" (170 cm)."
+        },
+        "city": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 50,
+          "description": "Current city of residence."
+        },
+        "motherTongue": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40,
+          "description": "Native language."
+        },
+        "religion": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40,
+          "description": "Faith or cultural community."
+        },
+        "maritalStatus": {
+          "type": "string",
+          "enum": ["Never Married", "Divorced", "Widowed", "Awaiting Divorce"],
+          "description": "Current marital status."
+        },
+        "education": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "description": "Highest academic qualification."
+        },
+        "occupation": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "description": "Current profession or role."
+        },
+        "companyOrPractice": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 80,
+          "description": "Organization or practice name."
+        },
+        "diet": {
+          "type": "string",
+          "enum": ["Vegetarian", "Eggetarian", "Non-Vegetarian", "Vegan", "Jain"],
+          "description": "Dietary preference."
+        },
+        "about": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 800,
+          "description": "Personal introduction and lifestyle notes."
+        },
+        "familyBackground": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 500,
+          "description": "Family values, parents' background, and siblings summary."
+        },
+        "partnerExpectations": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 500,
+          "description": "Qualities sought in a life partner."
+        },
+        "photoKey": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 40,
+          "pattern": "^[a-zA-Z0-9_\\-]*$",
+          "description": "Allowlisted portrait identifier or empty for monogram card."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["published", "hidden"],
+          "description": "Whether the profile is visible in the directory."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "displayName",
+        "gender",
+        "age",
+        "height",
+        "city",
+        "motherTongue",
+        "religion",
+        "maritalStatus",
+        "education",
+        "occupation",
+        "diet",
+        "about",
+        "familyBackground",
+        "partnerExpectations",
+        "visibility",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PrivateContact": {
+      "title": "Private Contact Information",
+      "description": "Owner-only PII for matrimonial contact preferences.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "contactEmail": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 120
+        },
+        "contactPhone": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 25
+        },
+        "guardianName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 60
+        },
+        "preferredContactMethod": {
+          "type": "string",
+          "enum": ["Phone", "Email", "Family Call"]
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "contactEmail", "contactPhone", "preferredContactMethod", "updatedAt"]
+    },
+    "ShortlistItem": {
+      "title": "Shortlisted Profile",
+      "description": "A user's private shortlist entry and optional introduction note.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "profileId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "profileName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "profileGender": {
+          "type": "string",
+          "enum": ["Bride", "Groom"]
+        },
+        "profileAge": {
+          "type": "integer"
+        },
+        "profileCity": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 50
+        },
+        "profileOccupation": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "profilePhotoKey": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 40
+        },
+        "note": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 300
+        },
+        "introStatus": {
+          "type": "string",
+          "enum": ["saved", "sent"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "profileId",
+        "profileName",
+        "profileGender",
+        "profileAge",
+        "profileCity",
+        "profileOccupation",
+        "introStatus",
+        "createdAt"
+      ]
+    },
+    "Interest": {
+      "title": "Match Interest Request",
+      "description": "An expression of interest sent between two member profiles.",
+      "type": "object",
+      "properties": {
+        "fromOwnerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fromName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "fromSummary": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "toOwnerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "toProfileId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "toName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "toSummary": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "message": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 400
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "accepted", "declined", "withdrawn"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "fromOwnerId",
+        "fromName",
+        "fromSummary",
+        "toOwnerId",
+        "toProfileId",
+        "toName",
+        "toSummary",
+        "message",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/profiles/{profileId}": {
+      "schema": { "$ref": "#/entities/Profile" },
+      "description": "Published matrimonial profiles (strictly non-PII)."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/PrivateContact" },
+      "description": "Owner-only private contact details and guardian preferences."
+    },
+    "/users/{userId}/shortlists/{profileId}": {
+      "schema": { "$ref": "#/entities/ShortlistItem" },
+      "description": "Owner-only saved shortlist profiles and notes."
+    },
+    "/interests/{interestId}": {
+      "schema": { "$ref": "#/entities/Interest" },
+      "description": "Expressions of interest between registered member profiles."
+    }
+  }
+}
